@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <title>NutriScan</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1e1e1e;
+      --border: #2a2a2a;
+      --accent: #c8f542;
+      --accent2: #42f5a7;
+      --text: #f0f0f0;
+      --muted: #666;
+      --danger: #ff4f4f;
+      --warn: #ffb347;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .streak-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .streak-badge .fire { font-size: 16px; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 12px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex-shrink: 0;
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    main {
+      flex: 1;
+      padding: 0 20px 100px;
+      overflow-y: auto;
+    }
+
+    .scan-zone {
+      margin: 16px 0;
+      border: 2px dashed var(--border);
+      border-radius: 20px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .scan-zone:hover, .scan-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(200, 245, 66, 0.04);
+    }
+
+    .scan-zone input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scan-icon {
+      width: 64px;
+      height: 64px;
+      background: var(--surface2);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 28px;
+    }
+
+    .scan-zone h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .scan-zone p { color: var(--muted); font-size: 13px; }
+
+    .scan-zone .or {
+      margin: 16px 0;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scan-zone .or::before, .scan-zone .or::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-accent { background: var(--accent); color: #000; }
+    .btn-accent:hover { filter: brightness(1.1); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    #preview-wrap {
+      display: none;
+      margin: 16px 0;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      background: var(--surface);
+    }
+
+    #preview-wrap img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      display: block;
+    }
+
+    #preview-wrap .remove-img {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.7);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin: 8px 0 16px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-bar input:focus { border-color: var(--accent); }
+    .search-bar input::placeholder { color: var(--muted); }
+
+    .search-bar button {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--accent);
+      border: none;
+      color: #000;
+      font-size: 18px;
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+
+    .search-bar button:hover { filter: brightness(1.1); }
+
+    #loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #loader p { color: var(--muted); font-size: 14px; }
+    #loader strong { color: var(--text); display: block; font-family: 'Syne', sans-serif; font-size: 16px; }
+
+    #result { display: none; animation: fadeUp 0.4s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .result-header h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      max-width: 200px;
+    }
+
+    .score-ring { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+    .score-ring svg { transform: rotate(-90deg); }
+
+    .score-ring .score-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-ring .score-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .score-ring .score-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .macro-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .macro-card.highlight {
+      border-color: var(--accent);
+      background: rgba(200, 245, 66, 0.06);
+    }
+
+    .macro-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .macro-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+    .macro-unit { font-size: 12px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+    .nutrient-section { margin: 20px 0; }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .nutrient-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .nutrient-name { font-size: 13px; width: 80px; flex-shrink: 0; }
+
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .nutrient-val { font-size: 12px; color: var(--muted); width: 44px; text-align: right; flex-shrink: 0; }
+
+    .verdict-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+
+    .tag { padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid transparent; }
+    .tag-good { background: rgba(66,245,167,0.12); color: var(--accent2); border-color: rgba(66,245,167,0.25); }
+    .tag-warn { background: rgba(255,179,71,0.12); color: var(--warn); border-color: rgba(255,179,71,0.25); }
+    .tag-bad  { background: rgba(255,79,79,0.12);  color: var(--danger); border-color: rgba(255,79,79,0.25); }
+
+    .ai-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 16px 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #ccc;
+    }
+
+    .ai-summary .ai-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .ai-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .log-actions { display: flex; gap: 10px; margin: 16px 0; }
+    .log-actions .btn { flex: 1; justify-content: center; }
+
+    #tab-history, #tab-goals { display: none; }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .history-item:hover { border-color: var(--accent); }
+
+    .history-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .history-info { flex: 1; min-width: 0; }
+    .history-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .history-cal { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+
+    .goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+
+    .goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .goal-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+    .goal-pct { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--accent); }
+
+    .goal-bar-track { height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .goal-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+    .goal-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(10,10,10,0.92);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 10px 0 env(safe-area-inset-bottom, 10px);
+      z-index: 200;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 0;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: color 0.2s;
+      border: none;
+      background: none;
+    }
+
+    .nav-item .nav-icon { font-size: 22px; line-height: 1; }
+    .nav-item.active { color: var(--accent); }
+
+    .empty-state { text-align: center; padding: 60px 20px; }
+    .empty-state .big-icon { font-size: 56px; margin-bottom: 16px; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 18px; margin-bottom: 8px; }
+    .empty-state p { color: var(--muted); font-size: 14px; }
+
+    #toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      white-space: nowrap;
+      z-index: 999;
+    }
+
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .powered-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(200,245,66,0.08);
+      border: 1px solid rgba(200,245,66,0.2);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo">Nutri<span>Scan</span></div>
+    <div class="streak-badge">
+      <span class="fire">🔥</span>
+      <span id="streak-count">5</span> day streak
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="scan">📷 Scan</button>
+    <button class="tab" data-tab="history">📋 History</button>
+    <button class="tab" data-tab="goals">🎯 Goals</button>
+  </div>
+
+  <main>
+
+    <!-- SCAN TAB -->
+    <div id="tab-scan">
+
+      <div class="powered-badge">⚡ Powered by Groq AI</div>
+
+      <div class="scan-zone" id="scan-zone">
+        <input type="file" accept="image/*" capture="environment" id="file-input" onchange="handleFile(event)" />
+        <div class="scan-icon">📷</div>
+        <h2>Scan Your Food</h2>
+        <p>Take a photo or upload an image of any food</p>
+        <div class="or">or</div>
+        <button class="btn btn-outline" style="margin:0 auto;position:relative;z-index:1;pointer-events:none;">
+          📁 Choose from Gallery
+        </button>
+      </div>
+
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="food preview" />
+        <button class="remove-img" onclick="clearImage()" title="Remove">✕</button>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="manual-input" placeholder="Or type a food name..." onkeydown="if(event.key==='Enter')analyzeManual()" />
+        <button onclick="analyzeManual()">→</button>
+      </div>
+
+      <div id="loader">
+        <div class="spinner"></div>
+        <div>
+          <strong>Analyzing nutrition...</strong>
+          <p>AI is identifying your food</p>
+        </div>
+      </div>
+
+      <div id="result"></div>
+
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="tab-history">
+      <div id="history-list"></div>
+    </div>
+
+    <!-- GOALS TAB -->
+    <div id="tab-goals">
+      <div id="goals-content"></div>
+    </div>
+
+  </main>
+
+  <nav>
+    <button class="nav-item active" data-tab="scan">
+      <span class="nav-icon">🔍</span>Scan
+    </button>
+    <button class="nav-item" data-tab="history">
+      <span class="nav-icon">📋</span>Log
+    </button>
+    <button class="nav-item" data-tab="goals">
+      <span class="nav-icon">🎯</span>Goals
+    </button>
+  </nav>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════
+   CONFIG — Groq API
+══════════════════════════════════════════════ */
+const GROQ_API_KEY = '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';
+const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Vision model for image analysis, text model for manual lookups
+const VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+const TEXT_MODEL   = 'llama3-70b-8192';
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let currentImage = null;
+let history = JSON.parse(localStorage.getItem('nutri_history') || '[]');
+let streak = parseInt(localStorage.getItem('nutri_streak') || '5');
+
+const goals = {
+  calories: { target: 2000, unit: 'kcal', icon: '🔥' },
+  protein:  { target: 120,  unit: 'g',    icon: '💪' },
+  carbs:    { target: 250,  unit: 'g',    icon: '🌾' },
+  fat:      { target: 65,   unit: 'g',    icon: '🥑' },
+};
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('streak-count').textContent = streak;
+  setupTabs();
+  renderHistory();
+  renderGoals();
+});
+
+/* ══════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════ */
+function setupTabs() {
+  document.querySelectorAll('.tab, .nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.getElementById('tab-scan').style.display    = t === 'scan'    ? 'block' : 'none';
+      document.getElementById('tab-history').style.display = t === 'history' ? 'block' : 'none';
+      document.getElementById('tab-goals').style.display   = t === 'goals'   ? 'block' : 'none';
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   FILE HANDLING
+══════════════════════════════════════════════ */
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentImage = ev.target.result; // full data URL for Groq
+    document.getElementById('preview-img').src = ev.target.result;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('scan-zone').style.display = 'none';
+    analyzeImage();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  currentImage = null;
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('scan-zone').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('file-input').value = '';
+}
+
+/* ══════════════════════════════════════════════
+   NUTRITION PROMPT
+══════════════════════════════════════════════ */
+const NUTRITION_PROMPT = `You are a nutrition expert AI. Analyze the food and return ONLY a valid JSON object with no markdown, no backticks, no explanation. Use exactly this structure:
+{"name":"food name","emoji":"relevant emoji","serving":"estimated serving size","calories":number,"protein":number,"carbs":number,"fat":number,"fiber":number,"sugar":number,"sodium":number,"score":number,"tags":["tag1","tag2"],"summary":"2-3 sentence friendly nutrition insight"}
+Score is 1-100 nutrition quality. Tags from: High Protein, Low Carb, High Fiber, Low Fat, Vegan, Vegetarian, High Sugar, High Sodium, Processed, Whole Food, Heart Healthy, Muscle Building, Low Calorie, High Calorie, Keto Friendly, Gluten Free`;
+
+/* ══════════════════════════════════════════════
+   ANALYZE IMAGE
+══════════════════════════════════════════════ */
+async function analyzeImage() {
+  showLoader(true);
+  try {
+    const messages = [{
+      role: 'user',
+      content: [
+        { type: 'image_url', image_url: { url: currentImage } },
+        { type: 'text', text: NUTRITION_PROMPT }
+      ]
+    }];
+    const data = await callGroq(messages, VISION_MODEL);
+    renderResult(data);
+  } catch(err) {
+    showLoader(false);
+    showToast('❌ Analysis failed: ' + err.message);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   ANALYZE MANUAL
+══════════════════════════════════════════════ */
+async function analyzeManual() {
+  const name = document.getElementById('manual-input').value.trim();
+  if (!name) { showToast('⚠️ Enter a food name'); return; }
+  showLoader(true);
+  document.getElementById('result').style.display = 'none';
+  try {
+    const messages = [{
+      role: 'user',
+      content: `Provide nutrition info for "${name}". ` + NUTRITION_PROMPT
+    }];
+    const data = await callGroq(messages, TEXT_MODEL);
+    renderResult(data);
+  } catch(err) {
+    showLoader(false);
+    showToast('❌ Failed: ' + err.message);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   GROQ API CALL
+══════════════════════════════════════════════ */
+async function callGroq(messages, model) {
+  const res = await fetch(GROQ_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + GROQ_API_KEY
+    },
+    body: JSON.stringify({ model, max_tokens: 800, messages, temperature: 0.3 })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const body = await res.json();
+  const text = body.choices?.[0]?.message?.content || '';
+  const clean = text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+/* ══════════════════════════════════════════════
+   RENDER RESULT
+══════════════════════════════════════════════ */
+function renderResult(d) {
+  showLoader(false);
+
+  const scoreColor = d.score >= 70 ? '#42f5a7' : d.score >= 40 ? '#ffb347' : '#ff4f4f';
+  const circumference = 2 * Math.PI * 28;
+  const dashOffset = circumference - (d.score / 100) * circumference;
+
+  const goodTags = new Set(['High Protein','High Fiber','Vegan','Vegetarian','Whole Food','Heart Healthy','Low Calorie','Keto Friendly','Gluten Free','Muscle Building']);
+  const badTags  = new Set(['High Sugar','High Sodium','Processed','High Calorie']);
+
+  const tagHTML = (d.tags || []).map(t => {
+    const cls = goodTags.has(t) ? 'tag-good' : badTags.has(t) ? 'tag-bad' : 'tag-warn';
+    return `<span class="tag ${cls}">${t}</span>`;
+  }).join('');
+
+  const nutrients = [
+    { name: 'Fiber',  val: d.fiber,  max: 30,   color: '#42f5a7', unit: 'g'  },
+    { name: 'Sugar',  val: d.sugar,  max: 50,   color: '#ffb347', unit: 'g'  },
+    { name: 'Sodium', val: d.sodium, max: 2300, color: '#ff4f4f', unit: 'mg' },
+  ];
+
+  const nutrientHTML = nutrients.map(n => {
+    const pct = Math.min((n.val / n.max) * 100, 100);
+    return `<div class="nutrient-row">
+      <span class="nutrient-name">${n.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${n.color}"></div></div>
+      <span class="nutrient-val">${n.val}${n.unit}</span>
+    </div>`;
+  }).join('');
+
+  const safeD = JSON.stringify(d).replace(/"/g, '&quot;');
+
+  document.getElementById('result').innerHTML = `
+    <div class="result-header">
+      <div>
+        <div style="font-size:28px;margin-bottom:6px">${d.emoji || '🍽️'}</div>
+        <h3>${d.name}</h3>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${d.serving}</div>
+      </div>
+      <div class="score-ring">
+        <svg width="72" height="72" viewBox="0 0 72 72">
+          <circle cx="36" cy="36" r="28" fill="none" stroke="var(--surface2)" stroke-width="6"/>
+          <circle cx="36" cy="36" r="28" fill="none" stroke="${scoreColor}" stroke-width="6"
+            stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"
+            stroke-linecap="round"/>
+        </svg>
+        <div class="score-text">
+          <span class="score-num" style="color:${scoreColor}">${d.score}</span>
+          <span class="score-label">Score</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="macro-grid">
+      <div class="macro-card highlight">
+        <div class="macro-label">🔥 Calories</div>
+        <div class="macro-value">${d.calories}<span class="macro-unit"> kcal</span></div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-label">💪 Protein</div>
+        <div class="macro-value">${d.protein}<span class="macro-unit"> g</span></div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-label">🌾 Carbs</div>
+        <div class="macro-value">${d.carbs}<span class="macro-unit"> g</span></div>
+      </div>
+      <div class="macro-card">
+        <div class="macro-label">🥑 Fat</div>
+        <div class="macro-value">${d.fat}<span class="macro-unit"> g</span></div>
+      </div>
+    </div>
+
+    <div class="verdict-tags">${tagHTML}</div>
+
+    <div class="nutrient-section">
+      <div class="section-title">Detailed Nutrients</div>
+      ${nutrientHTML}
+    </div>
+
+    <div class="ai-summary">
+      <div class="ai-label"><div class="ai-dot"></div>AI Insight</div>
+      ${d.summary}
+    </div>
+
+    <div class="log-actions">
+      <button class="btn btn-accent" onclick='logFood(${safeD})'>✅ Log This Meal</button>
+      <button class="btn btn-outline" onclick="clearImage();document.getElementById('result').style.display='none';">🔄 Scan Again</button>
+    </div>
+  `;
+
+  document.getElementById('result').style.display = 'block';
+}
+
+/* ══════════════════════════════════════════════
+   LOG FOOD
+══════════════════════════════════════════════ */
+function logFood(d) {
+  const entry = { ...d, timestamp: Date.now(), date: new Date().toLocaleDateString() };
+  history.unshift(entry);
+  if (history.length > 50) history.pop();
+  localStorage.setItem('nutri_history', JSON.stringify(history));
+  renderHistory();
+  renderGoals();
+  showToast('✅ ' + d.name + ' logged!');
+}
+
+/* ══════════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════════ */
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!history.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="big-icon">📋</div>
+      <h3>No meals logged yet</h3>
+      <p>Scan your first food to start tracking</p>
+    </div>`;
+    return;
+  }
+
+  const groups = {};
+  history.forEach(h => {
+    const d = h.date || new Date(h.timestamp).toLocaleDateString();
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(h);
+  });
+
+  el.innerHTML = Object.entries(groups).map(([date, items]) => {
+    const totalCal = items.reduce((s, i) => s + (i.calories || 0), 0);
+    const rows = items.map(item => `
+      <div class="history-item">
+        <div class="history-icon">${item.emoji || '🍽️'}</div>
+        <div class="history-info">
+          <div class="history-name">${item.name}</div>
+          <div class="history-meta">${item.serving} · P:${item.protein}g C:${item.carbs}g F:${item.fat}g</div>
+        </div>
+        <div class="history-cal">${item.calories}<span style="font-size:11px;color:var(--muted)"> kcal</span></div>
+      </div>`).join('');
+
+    return `<div style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-family:Syne,sans-serif;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px">${date}</div>
+        <div style="font-size:12px;color:var(--muted)">${totalCal} kcal total</div>
+      </div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════
+   GOALS
+══════════════════════════════════════════════ */
+function renderGoals() {
+  const el = document.getElementById('goals-content');
+  const today = new Date().toLocaleDateString();
+  const todayLog = history.filter(h => h.date === today);
+
+  const totals = {
+    calories: todayLog.reduce((s, i) => s + (i.calories || 0), 0),
+    protein:  todayLog.reduce((s, i) => s + (i.protein  || 0), 0),
+    carbs:    todayLog.reduce((s, i) => s + (i.carbs    || 0), 0),
+    fat:      todayLog.reduce((s, i) => s + (i.fat      || 0), 0),
+  };
+
+  const cards = Object.entries(goals).map(([key, g]) => {
+    const val = Math.round(totals[key] || 0);
+    const pct = Math.min(Math.round((val / g.target) * 100), 100);
+    const color = pct >= 100 ? '#ff4f4f' : pct >= 75 ? '#ffb347' : '#c8f542';
+    return `<div class="goal-card">
+      <div class="goal-top">
+        <div class="goal-name">${g.icon} ${key.charAt(0).toUpperCase()+key.slice(1)}</div>
+        <div class="goal-pct" style="color:${color}">${pct}%</div>
+      </div>
+      <div class="goal-bar-track">
+        <div class="goal-bar-fill" style="width:${pct}%;background:${color}"></div>
+      </div>
+      <div class="goal-sub">
+        <span>${val} ${g.unit}</span>
+        <span>Goal: ${g.target} ${g.unit}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div style="font-family:Syne,sans-serif;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:12px 0">Today's Progress</div>
+    ${cards}
+    <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:12px">Based on ${todayLog.length} logged meal${todayLog.length !== 1 ? 's' : ''} today</div>
+  `;
+}
+
+/* ══════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════ */
+function showLoader(on) {
+  document.getElementById('loader').style.display = on ? 'flex' : 'none';
+  if (on) document.getElementById('result').style.display = 'none';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
